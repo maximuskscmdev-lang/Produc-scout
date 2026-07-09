@@ -275,6 +275,12 @@ function AppContent() {
   const [apiKey, setApiKey] = useState(() => localStorage.getItem('gemini_api_key') || '');
   const [showSettings, setShowSettings] = useState(false);
 
+  useEffect(() => {
+    if (!localStorage.getItem('gemini_api_key')) {
+      setShowSettings(true);
+    }
+  }, []);
+
   if (asyncError) {
     throw asyncError;
   }
@@ -810,9 +816,20 @@ function AppContent() {
 
       {showSettings && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-3xl p-6 md:p-8 max-w-md w-full shadow-xl">
-            <h2 className="text-2xl font-bold mb-4">Settings</h2>
-            <p className="text-sm text-neutral-600 mb-6">Enter your Gemini API key to use Product Scout.</p>
+          <div className="bg-white rounded-3xl p-6 md:p-8 max-w-md w-full shadow-xl max-h-[90vh] overflow-y-auto">
+            <h2 className="text-2xl font-bold mb-4">Welcome to Product Scout</h2>
+            <div className="space-y-4 mb-6 text-sm text-neutral-600">
+              <p>To power the deep-web product research, this app requires a Google Gemini API key.</p>
+              <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                <h3 className="font-semibold text-blue-900 mb-2">How to get your free API key:</h3>
+                <ol className="list-decimal list-inside space-y-1.5 text-blue-800">
+                  <li>Go to <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className="font-medium underline hover:text-blue-600">Google AI Studio</a>.</li>
+                  <li>Sign in with your Google account.</li>
+                  <li>Click on <strong>"Create API key"</strong>.</li>
+                  <li>Copy the generated key and paste it below.</li>
+                </ol>
+              </div>
+            </div>
             <input
               type="password"
               value={apiKey}
@@ -821,20 +838,25 @@ function AppContent() {
               className="w-full px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl mb-6 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
             <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setShowSettings(false)}
-                className="px-5 py-2.5 rounded-xl font-medium text-neutral-600 hover:bg-neutral-100 transition-colors"
-              >
-                Cancel
-              </button>
+              {localStorage.getItem('gemini_api_key') && (
+                <button
+                  onClick={() => setShowSettings(false)}
+                  className="px-5 py-2.5 rounded-xl font-medium text-neutral-600 hover:bg-neutral-100 transition-colors"
+                >
+                  Cancel
+                </button>
+              )}
               <button
                 onClick={() => {
-                  localStorage.setItem('gemini_api_key', apiKey);
-                  setShowSettings(false);
+                  if (apiKey.trim()) {
+                    localStorage.setItem('gemini_api_key', apiKey);
+                    setShowSettings(false);
+                  }
                 }}
-                className="px-5 py-2.5 rounded-xl font-medium bg-blue-600 hover:bg-blue-700 text-white transition-colors"
+                disabled={!apiKey.trim()}
+                className="px-5 py-2.5 rounded-xl font-medium bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Save Key
+                Save & Continue
               </button>
             </div>
           </div>
