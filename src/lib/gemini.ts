@@ -1,6 +1,5 @@
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 export interface ProductRecommendation {
   name: string;
@@ -42,7 +41,8 @@ const productSchema = {
   required: ["name", "price", "rating", "availability", "storeUrl", "userReviewsSummary", "reliability", "keyFeatures", "pros", "cons", "verdict"]
 };
 
-export async function searchProducts(query: string): Promise<SearchResult> {
+export async function searchProducts(query: string, apiKey: string): Promise<SearchResult> {
+  const ai = new GoogleGenAI({ apiKey });
   const response = await ai.models.generateContent({
     model: "gemini-3.1-pro-preview",
     contents: `Act as an elite product researcher, consumer advocate, and tech enthusiast. I am looking for "${query}".

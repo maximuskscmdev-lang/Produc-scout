@@ -1,6 +1,6 @@
 import React, { useState, useEffect, Component, ErrorInfo, ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, Loader2, ExternalLink, Star, CheckCircle2, XCircle, ShoppingBag, Info, Trophy, Bookmark, BookmarkCheck, LogIn, LogOut, AlertTriangle, Package, MessageSquare, ShieldCheck, Filter, ArrowUpDown } from 'lucide-react';
+import { Search, Loader2, ExternalLink, Star, CheckCircle2, XCircle, ShoppingBag, Info, Trophy, Bookmark, BookmarkCheck, LogIn, LogOut, AlertTriangle, Package, MessageSquare, ShieldCheck, Filter, ArrowUpDown, Settings } from 'lucide-react';
 import { searchProducts, SearchResult, ProductRecommendation } from './lib/gemini';
 import { signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged, User } from 'firebase/auth';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, query, serverTimestamp, getDocFromServer } from 'firebase/firestore';
@@ -272,6 +272,8 @@ function AppContent() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [bookmarks, setBookmarks] = useState<Record<string, any>>({});
   const [viewMode, setViewMode] = useState<'search' | 'bookmarks'>('search');
+  const [apiKey, setApiKey] = useState(() => localStorage.getItem('gemini_api_key') || '');
+  const [showSettings, setShowSettings] = useState(false);
 
   if (asyncError) {
     throw asyncError;
@@ -383,6 +385,11 @@ function AppContent() {
     e.preventDefault();
     if (!searchQuery.trim()) return;
 
+    if (!apiKey.trim()) {
+      setError("Please configure your Gemini API key in Settings.");
+      return;
+    }
+
     setIsSearching(true);
     setError(null);
     setResult(null);
@@ -419,7 +426,7 @@ function AppContent() {
     }, 4000);
 
     try {
-      const data = await searchProducts(searchQuery);
+      const data = await searchProducts(searchQuery, apiKey);
       setSearchProgress(100);
       setSearchStep("Done!");
       setTimeout(() => {
@@ -524,6 +531,13 @@ function AppContent() {
           Product Scout
         </div>
         <div className="flex items-center gap-4">
+          <button
+            onClick={() => setShowSettings(true)}
+            className="flex items-center gap-2 text-sm font-medium text-neutral-500 hover:text-neutral-900 transition-colors"
+          >
+            <Settings className="w-4 h-4" />
+            <span className="hidden sm:inline">Settings</span>
+          </button>
           {user ? (
             <>
               <button 
@@ -793,6 +807,39 @@ function AppContent() {
           )}
         </AnimatePresence>
       </main>
+
+      {showSettings && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white rounded-3xl p-6 md:p-8 max-w-md w-full shadow-xl">
+            <h2 className="text-2xl font-bold mb-4">Settings</h2>
+            <p className="text-sm text-neutral-600 mb-6">Enter your Gemini API key to use Product Scout.</p>
+            <input
+              type="password"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder="AIzaSy..."
+              className="w-full px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl mb-6 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            />
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setShowSettings(false)}
+                className="px-5 py-2.5 rounded-xl font-medium text-neutral-600 hover:bg-neutral-100 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  localStorage.setItem('gemini_api_key', apiKey);
+                  setShowSettings(false);
+                }}
+                className="px-5 py-2.5 rounded-xl font-medium bg-blue-600 hover:bg-blue-700 text-white transition-colors"
+              >
+                Save Key
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
